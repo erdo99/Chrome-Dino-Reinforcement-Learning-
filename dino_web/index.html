@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Chrome Dino - AI Mod</title>
+  <style>
+    body { font-family: sans-serif; background: #f7f7f7; margin: 20px; }
+    canvas { border: 1px solid #ccc; background: #f7f7f7; display: block; }
+    #info { margin-top: 10px; font-size: 18px; }
+    button { padding: 8px 16px; font-size: 16px; cursor: pointer; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Chrome Dino - DQN AI</h1>
+  <p>Pygame'de eğitilen model burada test ediliyor. State formatı aynı (Pygame ile uyumlu).</p>
+  <canvas id="game" width="800" height="400"></canvas>
+  <div id="info">Skor: 0 | Mod: <span id="mod">AI</span> | SPACE: Zıpla / A: AI/Manuel geçiş</div>
+  <button onclick="toggleMode()">AI / Manuel Geçiş</button>
+  <button onclick="resetGame()">Yeniden Başlat</button>
+
+  <script>
+    const SCREEN_W = 800, SCREEN_H = 400, GROUND_Y = 340;
+    const DINO_X = 80, DINO_W = 44, DINO_H = 47;
+    const CACTUS_SMALL = [17, 35], CACTUS_LARGE = [25, 50];
+
+    let dinoY = GROUND_Y, dinoVy = 0;
+    let obstacles = [];
+    let score = 0, distanceRan = 0, gameSpeed = 6;
+    let accel = 0.001, maxSpeed = 13;
+    let gravity = 0.6, jumpStr = -12;
+    let isJumping = false, gameOver = false;
+    let aiMode = true;
+    let weights = null;
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    async function loadWeights() {
+      const r = await fetch("model_weights.json");
+      weights = await r.json();
+      console.log("Model yüklendi");
+    }
+
+    function relu(x) { return Math.max(0, x); }
+
+    function forward(state) {
+      if (!weights) return 0;
+      let h = [0, 0, 0, 0];
+      for (let j = 0; j < 64; j++) {
+        let v = weights["net.0.bias"][j];
+        for (let i = 0; i < 4; i++) v += weights["net.0.weight"][j][i] * state[i];
+        h[j] = relu(v);
+      }
+      let h2 = new Array(64).fill(0);
+      for (let j = 0; j < 64; j++) {
+        let v = weights["net.2.bias"][j];
+        for (let i = 0; i < 64; i++) v += weights["net.2.weight"][j][i] * h[i];
+        h2[j] = relu(v);
+      }
+      let q = [weights["net.4.bias"][0], weights["net.4.bias"][1]];
+      for (let j = 0; j < 2; j++)
+        for (let i = 0; i < 64; i++) q[j] += weights["net.4.weight"][j][i] * h2[i];
+      return q[1] > q[0] ? 1 : 0;
+    }
+
+    function getState() {
+      let dist = 2;
+      for (const o of obstacles) {
+        if (o.x + o.w > 0) dist = Math.min(dist, (o.x - DINO_X) / SCREEN_W);
+      }
+      return [
+        (dinoY - 200) / 200,
+        Math.max(-1, Math.min(1, dinoVy / 20)),
+        Math.max(-1, Math.min(2, dist)),
+        Math.max(0, Math.min(1, gameSpeed / 20))
+      ];
+    }
+
+    function spawnObstacles() {
+      const n = Math.random() < 0.6 ? 1 : (Math.random() < 0.9 ? 2 : 3);
+      let t = Math.random() < 0.5 ? 0 : 1;
+      const [w, h] = t === 0 ? CACTUS_SMALL : CACTUS_LARGE;
+      let startX = SCREEN_W + 60 + Math.random() * 120;
+      for (let i = 0; i < n; i++) {
+        const [ow, oh] = t === 0 ? CACTUS_SMALL : CACTUS_LARGE;
+        obstacles.push({ x: startX, t, w: ow, h: oh });
+        startX += ow + 8 + Math.random() * 20;
+        if (Math.random() < 0.3) t = 1 - t;
+      }
+    }
+
+    function collide() {
+      const dy = dinoY - DINO_H;
+      for (const o of obstacles) {
+        const oy = GROUND_Y - o.h + 10;
+        if (DINO_X + DINO_W - 4 > o.x + 2 && o.x + o.w - 2 > DINO_X + 4) {
+          if (dy + DINO_H - 3 > oy && oy + o.h > dy + 3) return true;
+        }
+      }
+      return false;
+    }
+
+    function keyDown(e) {
+      if (e.code === "Space") e.preventDefault();
+      if (e.code === "Space" && !aiMode && !isJumping && !gameOver) {
+        dinoVy = jumpStr; isJumping = true;
+      }
+      if (e.code === "KeyA") toggleMode();
+    }
+
+    function toggleMode() {
+      aiMode = !aiMode;
+      document.getElementById("mod").textContent = aiMode ? "AI" : "Manuel";
+    }
+
+    function resetGame() {
+      dinoY = GROUND_Y; dinoVy = 0; isJumping = false; gameOver = false;
+      obstacles = []; score = 0; distanceRan = 0; gameSpeed = 6;
+      spawnObstacles();
+    }
+
+    function gameLoop() {
+      if (gameOver) {
+        ctx.fillStyle = "#000";
+        ctx.font = "48px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER - Skor: " + Math.floor(score), SCREEN_W/2, SCREEN_H/2);
+        requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      if (aiMode && weights) {
+        const action = forward(getState());
+        if (action === 1 && !isJumping) { dinoVy = jumpStr; isJumping = true; }
+      }
+
+      dinoVy += gravity;
+      dinoY += dinoVy;
+      if (dinoY >= GROUND_Y) {
+        dinoY = GROUND_Y; dinoVy = 0; isJumping = false;
+      }
+
+      distanceRan += gameSpeed;
+      if (gameSpeed < maxSpeed) gameSpeed = Math.min(gameSpeed + accel, maxSpeed);
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        obstacles[i].x -= gameSpeed;
+        if (obstacles[i].x + obstacles[i].w < 0) obstacles.splice(i, 1);
+      }
+      if (obstacles.length === 0) spawnObstacles();
+      score = distanceRan;
+
+      if (collide()) gameOver = true;
+
+      ctx.fillStyle = "#f7f7f7";
+      ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+      ctx.strokeStyle = "#666";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y + 5);
+      ctx.lineTo(SCREEN_W, GROUND_Y + 5);
+      ctx.stroke();
+
+      ctx.fillStyle = "#333";
+      ctx.fillRect(DINO_X, dinoY - DINO_H, DINO_W - 4, DINO_H);
+
+      ctx.fillStyle = "#3a7";
+      for (const o of obstacles) {
+        const oy = GROUND_Y - o.h + 10;
+        ctx.fillRect(o.x, oy, o.w, o.h);
+      }
+
+      ctx.fillStyle = "#000";
+      ctx.font = "24px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("Skor: " + Math.floor(score) + " | Hız: " + gameSpeed.toFixed(2), 20, 30);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    document.addEventListener("keydown", keyDown);
+    loadWeights().then(() => {
+      spawnObstacles();
+      gameLoop();
+    });
+  </script>
+</body>
+</html>
