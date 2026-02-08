@@ -1,17 +1,17 @@
-# Chrome Dino – Deep RL Planı
+# Chrome Dino – Deep RL Plan
 
-## 1. Giriş Parametreleri (State / Input)
+## 1. Input Parameters (State / Input)
 
-Sinir ağına her adımda verilen **state** vektörü — `game/env.py` → `_get_state()`:
+The **state** vector passed to the neural network at each step — `game/env.py` → `_get_state()`:
 
-| İndis | Parametre      | Açıklama                          | Aralık   | Tip   |
-|-------|----------------|-----------------------------------|----------|-------|
-| 0     | `dino_y_norm`  | Dinozor dikey konumu (normalize)  | ~[-0.7, 1] | float |
-| 1     | `dino_vy_norm` | Dinozor dikey hızı                | [-1, 1]  | float |
-| 2     | `obstacle_dist`| En yakın engel mesafesi (norm.)   | [-1, 2]  | float |
-| 3     | `speed_norm`   | Oyun hızı (norm.)                 | [0, 1]   | float |
+| Index | Parameter      | Description                          | Range    | Type  |
+|-------|----------------|--------------------------------------|----------|-------|
+| 0     | `dino_y_norm`  | Dinosaur vertical position (normalized) | ~[-0.7, 1] | float |
+| 1     | `dino_vy_norm` | Dinosaur vertical velocity           | [-1, 1]  | float |
+| 2     | `obstacle_dist`| Distance to nearest obstacle (normalized) | [-1, 2] | float |
+| 3     | `speed_norm`   | Game speed (normalized)              | [0, 1]   | float |
 
-**Boyut:** `(4,)` — 4 elemanlı numpy array, `float32`.
+**Shape:** `(4,)` — 4-element numpy array, `float32`.
 
 ```python
 state = env._get_state()  # shape: (4,)
@@ -19,39 +19,39 @@ state = env._get_state()  # shape: (4,)
 
 ---
 
-## 2. Çıkış Parametreleri (Action / Output)
+## 2. Output Parameters (Action / Output)
 
-DQN ağı her state için **2 Q-değeri** üretir; en yüksek olan seçilir:
+The DQN network outputs **2 Q-values** per state; the highest is selected:
 
-| Değer | Aksiyon  | Açıklama     |
-|-------|----------|--------------|
-| 0     | `NOOP`   | Hiçbir şey   |
-| 1     | `JUMP`   | Zıpla        |
+| Value | Action  | Description  |
+|-------|---------|--------------|
+| 0     | `NOOP`  | Do nothing   |
+| 1     | `JUMP`  | Jump         |
 
-**Çıkış:** `int` ∈ {0, 1} veya argmax over Q-values.
+**Output:** `int` ∈ {0, 1} or argmax over Q-values.
 
 ```python
-# Ağ çıkışı: Q(s,0) ve Q(s,1)
+# Network output: Q(s,0) and Q(s,1)
 q_values = model(state)   # shape: (2,)
-action = argmax(q_values) # 0 veya 1
+action = argmax(q_values) # 0 or 1
 ```
 
 ---
 
-## 3. Reward (Ödül)
+## 3. Reward
 
-| Olay           | Ödül  |
-|----------------|-------|
-| Hayatta kalmak | +0.1  |
-| Çarpışma       | -1.0  |
+| Event          | Reward |
+|----------------|--------|
+| Surviving      | +0.1   |
+| Collision      | -1.0   |
 
 ---
 
-## 4. Mimari Planı
+## 4. Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      DQN MİMARİSİ                            │
+│                      DQN ARCHITECTURE                        │
 ├─────────────────────────────────────────────────────────────┤
 │                                                              │
 │   Input (4)  ──►  Dense(64) ──► ReLU ──►  Dense(64) ──► ReLU  │
@@ -66,58 +66,58 @@ action = argmax(q_values) # 0 veya 1
 
 ---
 
-## 5. Dosya Yapısı
+## 5. File Structure
 
 ```
 Chrome_Dino/
 ├── game/
-│   └── env.py              # Mevcut ortam
+│   └── env.py              # Environment
 ├── rl/
 │   ├── __init__.py
 │   ├── model.py            # Q-network
-│   └── dqn_agent.py        # DQN ajanı (replay buffer, epsilon-greedy)
-├── train_dqn.py            # Eğitim scripti
-├── play_trained.py         # Eğitilmiş model ile oynat
-├── RL_PLAN.md              # Bu dosya
+│   └── dqn_agent.py        # DQN agent (replay buffer, epsilon-greedy)
+├── train_dqn.py            # Training script
+├── play_trained.py         # Play with trained model
+├── RL_PLAN.md              # This file
 └── requirements.txt
 ```
 
 ---
 
-## 6. Hyperparametreler
+## 6. Hyperparameters
 
-| Parametre        | Değer  | Açıklama                    |
-|------------------|--------|-----------------------------|
-| `state_dim`      | 4      | State boyutu                |
-| `action_dim`     | 2      | Aksiyon sayısı              |
-| `hidden_dim`     | 64     | Gizli katman nöron sayısı   |
-| `lr`             | 1e-3   | Öğrenme oranı               |
-| `gamma`          | 0.99   | Discount factor             |
-| `epsilon_start`  | 1.0    | Başlangıç exploration       |
-| `epsilon_end`    | 0.01   | Minimum exploration         |
-| `epsilon_decay`  | 0.995  | Episod başına decay          |
-| `buffer_size`    | 10_000 | Replay buffer kapasitesi    |
-| `batch_size`     | 64     | Mini-batch boyutu           |
-| `target_update`  | 100    | Target network güncelleme   |
+| Parameter       | Value   | Description                 |
+|-----------------|---------|-----------------------------|
+| `state_dim`     | 4       | State size                  |
+| `action_dim`    | 2       | Number of actions           |
+| `hidden_dim`    | 64      | Hidden layer neuron count   |
+| `lr`            | 1e-3    | Learning rate               |
+| `gamma`         | 0.99    | Discount factor             |
+| `epsilon_start` | 1.0     | Initial exploration         |
+| `epsilon_end`   | 0.01    | Minimum exploration         |
+| `epsilon_decay` | 0.995   | Decay per episode           |
+| `buffer_size`   | 10_000  | Replay buffer capacity      |
+| `batch_size`    | 64      | Mini-batch size             |
+| `target_update` | 100     | Target network update freq  |
 
 ---
 
-## 7. Eğitim Akışı
+## 7. Training Flow
 
 ```
 1. env.reset() → state
 2. agent.select_action(state)  [epsilon-greedy]
 3. env.step(action) → next_state, reward, done, info
 4. agent.store(state, action, reward, next_state, done)
-5. agent.learn()  [buffer’dan sample, Q-loss, backward]
+5. agent.learn()  [sample from buffer, Q-loss, backward]
 6. state = next_state
-7. done ise → reset, epsilon decay
-8. N episode’a kadar tekrarla
+7. if done → reset, epsilon decay
+8. Repeat for N episodes
 ```
 
 ---
 
-## 8. Bağımlılıklar
+## 8. Dependencies
 
 ```
 pygame>=2.5.0
@@ -127,30 +127,30 @@ torch>=2.0.0
 
 ---
 
-## 9. Kullanım
+## 9. Usage
 
 ```bash
-# 1. Bağımlılıkları kur
+# 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Canlı eğitim (pencere açık, izleyebilirsin)
+# 2. Train with live view (window visible)
 python train_dqn.py --episodes 1000
 
-# 3. Hızlı eğitim (görüntü yok)
+# 3. Fast training (no rendering)
 python train_dqn.py --episodes 2000 --no-render
 
-# 4. Eğitilmiş AI ile oynat
+# 4. Play with trained AI
 python play_trained.py --model checkpoints/dqn_best.pt
 ```
 
-**Cihaz:** CPU/CUDA otomatik seçilir. Küçük ağ için CPU yeterli.
+**Device:** CPU/CUDA is selected automatically. CPU is sufficient for this small network.
 
 ---
 
-## 10. Metrikler
+## 10. Metrics
 
-- **Episode reward:** Toplam ödül
-- **Episode length:** Adım sayısı
-- **Epsilon:** Güncel exploration oranı
+- **Episode reward:** Total reward
+- **Episode length:** Step count
+- **Epsilon:** Current exploration rate
 - **Loss:** Q-learning loss
-- **Best score:** En yüksek skor (info["score"])
+- **Best score:** Highest score (info["score"])

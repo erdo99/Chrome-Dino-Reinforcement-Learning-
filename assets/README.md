@@ -1,33 +1,33 @@
-# Asset'ler
+# Assets
 
-Bu klasöre **PNG** dosyalarını koy:
+Place **PNG** files in this folder:
 
-| Dosya | Açıklama | Önerilen boyut |
-|-------|----------|----------------|
-| `dino.png` | Dinozor sprite’ı | ~44×47 px |
-| `cactus_small.png` | Küçük kaktüs | ~17×35 px |
-| `cactus_large.png` | Büyük kaktüs | ~25×50 px (Chromium uyumlu) |
+| File | Description | Recommended size |
+|------|-------------|------------------|
+| `dino.png` | Dinosaur sprite | ~44×47 px |
+| `cactus_small.png` | Small cactus | ~17×35 px |
+| `cactus_large.png` | Large cactus | ~25×50 px (Chromium compatible) |
 
-Oyun rastgele **küçük** veya **büyük** kaktüs spawn eder. İkisi de yoksa `cactus.png` varsa onu her iki tür için kullanır (ölçeklenir). Hiçbiri yoksa basit dikdörtgen çizilir.
+The game randomly spawns **small** or **large** cacti. If neither exists, it uses `cactus.png` for both types (scaled) if present. If none exist, simple rectangles are drawn.
 
 ---
 
-## Sprite sheet'i parçalara ayırma
+## Splitting a sprite sheet
 
-**Tüm sprites** (dino, kaktüsler, vs.) tek bir sheet’teyse:
+If **all sprites** (dino, cacti, etc.) are in a single sheet:
 
 ```bash
 python split_sprites.py "sprite_sheet.png" --out assets/sprites
 ```
 
-Çıktı: `assets/sprites/sprite_000.png`, `sprite_001.png` ...
+Output: `assets/sprites/sprite_000.png`, `sprite_001.png` ...
 
-**Tekil görseller** için:
+For **individual images**:
 
 ```bash
 python split_sprites.py --copy-dino "dino.png"
-python split_sprites.py --copy-cactus-small "kucuk_kaktus.png"
-python split_sprites.py --copy-cactus-large "buyuk_kaktus.png"
+python split_sprites.py --copy-cactus-small "small_cactus.png"
+python split_sprites.py --copy-cactus-large "large_cactus.png"
 ```
 
-Küçük/büyük kaktüsü sprite sheet’ten böldükten sonra ilgili `sprite_00X.png` dosyasıyla bu komutları kullanabilirsin.
+You can use these commands with the corresponding `sprite_00X.png` file after splitting small/large cactus from a sprite sheet.

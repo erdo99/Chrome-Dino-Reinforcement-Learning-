@@ -1,70 +1,70 @@
-# Chrome Dino – DQN ile Otomatik Oynama
+# Chrome Dino – Reinforcement Learning with DQN
 
-Chrome’un offline dino oyununu **Deep Q-Network (DQN)** ile oynayan bir Reinforcement Learning projesi. Pygame ortamında eğitilen model, gerçek Chromium oyununda da çalışacak şekilde JavaScript’e taşınmıştır.
+Play Chrome's offline dino game using **Deep Q-Network (DQN)** – a Reinforcement Learning project. The model is trained in a Pygame environment and exported to JavaScript to run in the real Chromium game.
 
 ![Chrome Dino](assets/dino.png)
 
 ---
 
-## Ne Yaptık?
+## What's Included
 
-1. **Pygame ortamı** – Chrome Dino benzeri kaktüs atlama oyunu (gym-like API)
-2. **DQN eğitimi** – Epsilon-greedy, replay buffer, target network ile öğrenen ajan
-3. **Model export** – PyTorch ağırlıklarını JSON’a çevirip tarayıcıda kullanma
-4. **Chromium entegrasyonu** – [wayou/t-rex-runner](https://github.com/wayou/t-rex-runner) klonuna AI bağlama; Space ile başlat, model otomatik oynar
+1. **Pygame environment** – Chrome Dino-style cactus-jumping game (gym-like API)
+2. **DQN training** – Agent with epsilon-greedy exploration, replay buffer, and target network
+3. **Model export** – Convert PyTorch weights to JSON for use in the browser
+4. **Chromium integration** – Connect the AI to [wayou/t-rex-runner](https://github.com/wayou/t-rex-runner) clone; press Space to start, the model plays automatically
 
 ---
 
-## Model Mimarisi
+## Model Architecture
 
-| Katman      | Girdi → Çıktı      |
-|-------------|--------------------|
-| Giriş       | 4 → 64 (ReLU)      |
-| Gizli       | 64 → 64 (ReLU)     |
-| Çıkış       | 64 → 2 (Q-değerleri) |
+| Layer    | Input → Output   |
+|----------|------------------|
+| Input    | 4 → 64 (ReLU)    |
+| Hidden   | 64 → 64 (ReLU)   |
+| Output   | 64 → 2 (Q-values)|
 
-**State (4 boyut):**
-- `dino_y_norm` – Dino dikey konumu
-- `dino_vy_norm` – Dino dikey hızı
-- `obstacle_dist` – En yakın engel mesafesi (normalize)
-- `speed_norm` – Oyun hızı
+**State (4 dimensions):**
+- `dino_y_norm` – Dinosaur vertical position
+- `dino_vy_norm` – Dinosaur vertical velocity
+- `obstacle_dist` – Distance to nearest obstacle (normalized)
+- `speed_norm` – Game speed
 
 **Actions (2):**
-- `0` = NOOP (hiçbir şey)
-- `1` = JUMP (zıpla)
+- `0` = NOOP (do nothing)
+- `1` = JUMP
 
 **Reward:**
-- Her adım: +0.1
-- Çarpışma: -1.0
+- Each step: +0.1
+- Collision: -1.0
 
-Model, engel yaklaştığında zıplama kararı vererek skor almayı öğrenir. Eğitimde sadece kaktüsler var; Chromium’daki pterodaktillere (uçan dinozor) göre henüz eğitilmedi (ileride eklenebilir).
+The model learns to jump when obstacles approach. Training uses only cacti; pterodactyls (flying dinosaurs) in the Chromium game are not yet included (can be added later).
 
 ---
 
-## Proje Yapısı
+## Project Structure
 
 ```
 Chrome_Dino/
 ├── game/
-│   └── env.py           # Pygame ortamı (state, step, reset)
+│   └── env.py           # Pygame environment (state, step, reset)
 ├── rl/
-│   ├── model.py         # DQN ağı (4→64→64→2)
-│   └── dqn_agent.py     # Replay buffer, epsilon-greedy, öğrenme
-├── train_dqn.py         # Eğitim scripti
-├── play_trained.py      # Pygame'de eğitilmiş model ile oyna
-├── export_weights.py    # .pt → model_weights.json (web için)
-├── checkpoints/         # Eğitilmiş modeller (dqn_best.pt dahil, dqn_ep*.pt eğitimde oluşur)
-├── dino_web/            # Basit canvas oyunu + AI (test)
-├── chrome_dino_clone/   # Chromium oyun klonu + DQN entegrasyonu
+│   ├── model.py         # DQN network (4→64→64→2)
+│   └── dqn_agent.py     # Replay buffer, epsilon-greedy, learning
+├── train_dqn.py         # Training script
+├── play_trained.py      # Play with trained model in Pygame
+├── export_weights.py    # .pt → model_weights.json (for web)
+├── checkpoints/         # Trained models (dqn_best.pt included, dqn_ep*.pt created during training)
+├── dino_web/            # Simple canvas game + AI (testing)
+├── chrome_dino_clone/   # Chromium game clone + DQN integration
 │   ├── index.html, index.js, index.css
 │   ├── ai.js            # DQN forward pass, state mapping
 │   └── model_weights.json
-└── RL_PLAN.md           # Detaylı mimari ve plan
+└── RL_PLAN.md           # Detailed architecture and plan
 ```
 
 ---
 
-## Kurulum
+## Installation
 
 ```bash
 python -m venv venv
@@ -76,58 +76,58 @@ pip install -r requirements.txt
 
 ---
 
-## Kullanım
+## Usage
 
-### 1. İnsan ile oyna (Pygame)
+### 1. Play as human (Pygame)
 ```bash
 python run_game.py
 ```
-SPACE = zıpla
+SPACE = jump
 
-### 2. Kendi modelini eğit
+### 2. Train your own model
 ```bash
 python train_dqn.py --episodes 2000
 ```
 
-| Parametre      | Varsayılan | Açıklama                    |
-|----------------|------------|-----------------------------|
-| `--episodes`   | 1000       | Eğitim episode sayısı       |
-| `--render`     | True       | Oyunu canlı göster          |
-| `--no-render`  | -          | Headless (daha hızlı) eğitim|
-| `--save-dir`   | checkpoints| Model kayıt klasörü         |
-| `--save-every` | 100        | Her N episode'da kaydet     |
+| Parameter     | Default   | Description                    |
+|---------------|-----------|--------------------------------|
+| `--episodes`  | 1000      | Number of training episodes    |
+| `--render`    | True      | Show game during training      |
+| `--no-render` | -         | Headless (faster) training     |
+| `--save-dir`  | checkpoints | Directory for model checkpoints |
+| `--save-every`| 100       | Save every N episodes          |
 
-**Örnek – hızlı eğitim:**
+**Example – fast training:**
 ```bash
 python train_dqn.py --no-render --episodes 2000 --save-every 200
 ```
 
-En iyi skor `checkpoints/dqn_best.pt` dosyasına yazılır. Bunu web için export edebilirsin:
+Best score is saved to `checkpoints/dqn_best.pt`. Export for web:
 ```bash
 python export_weights.py --model checkpoints/dqn_best.pt --out chrome_dino_clone/model_weights.json
 ```
 
-### 3. Eğitilmiş model ile oyna (Pygame)
+### 3. Play with trained model (Pygame)
 ```bash
 python play_trained.py --model checkpoints/dqn_best.pt
 ```
 
-### 4. Eğitilen modeli web için export et
+### 4. Export trained model for web
 ```bash
 python export_weights.py --model checkpoints/dqn_best.pt --out chrome_dino_clone/model_weights.json
 ```
 
-### 5. Chromium oyununda AI test et
+### 5. Test AI in Chromium game
 ```bash
 cd chrome_dino_clone
 python -m http.server 8080
 ```
-Tarayıcıda `http://localhost:8080` → Space ile başlat → AI otomatik oynar.  
-**A** tuşu: AI / Manuel geçiş.
+Open `http://localhost:8080` in your browser → Press Space to start → AI plays automatically.  
+**A** key: Toggle AI / Manual mode.
 
 ---
 
-## Teknolojiler
+## Technologies
 
 - **Python**: Pygame, PyTorch, NumPy
 - **JavaScript**: Vanilla JS, Canvas
@@ -135,15 +135,15 @@ Tarayıcıda `http://localhost:8080` → Space ile başlat → AI otomatik oynar
 
 ---
 
-## Lisans ve Kaynak
+## License & Attribution
 
-- Bu proje **MIT** lisansı altındadır.
-- `chrome_dino_clone/` içindeki oyun [wayou/t-rex-runner](https://github.com/wayou/t-rex-runner) tabanlıdır (Chromium kaynaklı, BSD-3-Clause). Orijinal LICENSE dosyası korunmuştur.
+- This project is licensed under **MIT**.
+- The game in `chrome_dino_clone/` is based on [wayou/t-rex-runner](https://github.com/wayou/t-rex-runner) (Chromium source, BSD-3-Clause). The original LICENSE file is preserved.
 
 ---
 
-## İleride Yapılabilecekler
+## Future Improvements
 
-- [ ] Pterodaktil (uçan dinozor) ekleyip duck aksiyonu ile eğitim
-- [ ] State’e engel tipi ve yükseklik parametreleri ekleme
-- [ ] PPO / A3C gibi farklı algoritmalar deneme
+- [ ] Add pterodactyls (flying dinosaurs) and train with duck action
+- [ ] Extend state with obstacle type and height parameters
+- [ ] Try other algorithms (PPO, A3C)
